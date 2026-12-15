@@ -90,12 +90,6 @@ main{position:relative;max-width:480px;height:100vh;height:100dvh;margin:0 auto;
 .c b{font-size:19px}
 .guardar{margin-top:8px}
 @media (max-height:700px){.logo{margin-top:4px}.logo img{width:40%}.c{padding:6px 10px}.ic{width:34px;height:34px}.c b{font-size:17px}}
-/* reproductor oficial de YouTube: siempre visible mientras suena */
-#yt{position:absolute;z-index:5;right:12px;top:54px;width:200px;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 22px #fff5}
-#yt iframe{display:block;width:200px;height:200px;border:0}
-#yt button{position:absolute;right:0;top:-0px;width:28px;height:28px;background:#000c;font-size:14px;border-radius:0 0 0 10px}
-#yt.cerrado{display:none}
-#aviso{display:none}
 .sonando .eq i{background:#25f56f;box-shadow:0 0 8px #25f56f}
 #son{padding:8px 4px}
 </style>
@@ -107,7 +101,8 @@ main{position:relative;max-width:480px;height:100vh;height:100dvh;margin:0 auto;
 <main>
   <video id="video" src="video.mp4" poster="img/poster.jpg" autoplay muted loop playsinline preload="auto"></video>
   <div class="velo"></div>
-  <div id="yt" class="cerrado"><div id="ytplayer"></div><button id="cerrar" aria-label="Cerrar la música">✕</button></div>
+  <audio id="pista" src="sabesh.mp3" loop autoplay preload="auto"></audio>
+  <div id="aviso" hidden>TOCA PARA ACTIVAR EL SONIDO</div>
 
   <div class="capa">
     <div class="hud">
@@ -138,23 +133,28 @@ main{position:relative;max-width:480px;height:100vh;height:100dvh;margin:0 auto;
 
 <script>
 const $=s=>document.querySelector(s);
-const video=$('#video'), body=document.body, main=$('main'), caja=$('#yt');
-let player, listo=false;
+const video=$('#video'), body=document.body, main=$('main');
+const pista=$('#pista'), aviso=$('#aviso'), son=$('#son');
 video.play().catch(()=>{});
-window.onYouTubeIframeAPIReady=()=>{
-  player=new YT.Player('ytplayer',{width:200,height:200,videoId:'R4ONYly2wWI',
-    playerVars:{playsinline:1,rel:0,loop:1,playlist:'R4ONYly2wWI'},
-    events:{onReady:()=>{listo=true;if(!caja.classList.contains('cerrado'))player.playVideo()},
-            onStateChange:e=>body.classList.toggle('sonando',e.data===YT.PlayerState.PLAYING)}});
-};
-const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
 addEventListener('pointerdown',()=>video.play().catch(()=>{}));
-function cerrar(){caja.classList.add('cerrado');if(listo)player.pauseVideo()}
-$('#cerrar').addEventListener('click',cerrar);
-$('#son').addEventListener('click',()=>{
-  if(caja.classList.contains('cerrado')){caja.classList.remove('cerrado');if(listo)player.playVideo()}else cerrar();
+/* la pista suena al abrir; si el navegador lo bloquea, arranca con el primer toque */
+let apagada=false;
+function sonar(){return pista.play().then(()=>{aviso.hidden=true}).catch(()=>{if(pista.paused)aviso.hidden=false})}
+pista.addEventListener('playing',()=>{body.classList.add('sonando');aviso.hidden=true});
+pista.addEventListener('pause',()=>body.classList.remove('sonando'));
+['click','touchend','keydown'].forEach(t=>addEventListener(t,e=>{
+  if(!apagada&&pista.paused&&!son.contains(e.target))sonar();
+}));
+son.addEventListener('click',()=>{
+  apagada=!pista.paused;
+  if(apagada)pista.pause();else sonar();
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)video.play().catch(()=>{})});
+sonar();
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){pista.pause();return}
+  video.play().catch(()=>{});
+  if(!apagada)sonar();
+});
 
 /* golpe de camara en cada corte del video (cada 2 s) */
 let toma=0;
