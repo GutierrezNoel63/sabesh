@@ -91,12 +91,13 @@ main{position:relative;max-width:480px;height:100vh;height:100dvh;margin:0 auto;
 .guardar{margin-top:8px}
 @media (max-height:700px){.logo{margin-top:4px}.logo img{width:40%}.c{padding:6px 10px}.ic{width:34px;height:34px}.c b{font-size:17px}}
 /* reproductor oficial de YouTube: siempre visible mientras suena */
-#yt{position:absolute;z-index:5;right:12px;top:44%;width:200px;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 22px #fff5}
+#yt{position:absolute;z-index:5;right:12px;top:54px;width:200px;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 22px #fff5}
 #yt iframe{display:block;width:200px;height:200px;border:0}
 #yt button{position:absolute;right:0;top:-0px;width:28px;height:28px;background:#000c;font-size:14px;border-radius:0 0 0 10px}
 #yt.cerrado{display:none}
 #aviso{display:none}
-@media (max-height:700px){#yt{top:30%}}
+.sonando .eq i{background:#25f56f;box-shadow:0 0 8px #25f56f}
+#son{padding:8px 4px}
 </style>
 </head>
 <body>
@@ -106,7 +107,7 @@ main{position:relative;max-width:480px;height:100vh;height:100dvh;margin:0 auto;
 <main>
   <video id="video" src="video.mp4" poster="img/poster.jpg" autoplay muted loop playsinline preload="auto"></video>
   <div class="velo"></div>
-  <div id="yt"><div id="ytplayer"></div><button id="cerrar" aria-label="Cerrar la música">✕</button></div>
+  <div id="yt" class="cerrado"><div id="ytplayer"></div><button id="cerrar" aria-label="Cerrar la música">✕</button></div>
 
   <div class="capa">
     <div class="hud">
@@ -138,7 +139,7 @@ main{position:relative;max-width:480px;height:100vh;height:100dvh;margin:0 auto;
 <script>
 const $=s=>document.querySelector(s);
 const video=$('#video'), body=document.body, main=$('main'), caja=$('#yt');
-let player, listo=false, tocado=false;
+let player, listo=false;
 video.play().catch(()=>{});
 window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player('ytplayer',{width:200,height:200,videoId:'R4ONYly2wWI',
@@ -147,10 +148,7 @@ window.onYouTubeIframeAPIReady=()=>{
             onStateChange:e=>body.classList.toggle('sonando',e.data===YT.PlayerState.PLAYING)}});
 };
 const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
-addEventListener('pointerdown',e=>{
-  video.play().catch(()=>{});
-  if(!tocado && listo && !e.target.closest('#son,#yt,a,#guardar')){tocado=true;player.playVideo()}
-});
+addEventListener('pointerdown',()=>video.play().catch(()=>{}));
 function cerrar(){caja.classList.add('cerrado');if(listo)player.pauseVideo()}
 $('#cerrar').addEventListener('click',cerrar);
 $('#son').addEventListener('click',()=>{
